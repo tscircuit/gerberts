@@ -202,10 +202,8 @@ export class GerberToSvg {
   }
 
   private handleOperation(op: Operation): void {
-    const newX =
-      op.x !== undefined ? this.convertCoordinate(op.x) : this.state.x
-    const newY =
-      op.y !== undefined ? this.convertCoordinate(op.y) : this.state.y
+    const newX = this.resolveCoordinate("x", op.x)
+    const newY = this.resolveCoordinate("y", op.y)
 
     this.updateBounds(newX, newY)
 
@@ -245,13 +243,18 @@ export class GerberToSvg {
     this.state.y = newY
   }
 
-  private convertCoordinate(value: number): number {
-    if (!this.state.formatSpec) {
-      // Default: assume 2.4 format (integer part 2, decimal part 4)
-      return value / 10000
-    }
-    const decimalDigits = this.state.formatSpec.xDecimalDigits
-    return value / Math.pow(10, decimalDigits)
+  private resolveCoordinate(
+    axis: "x" | "y",
+    value: number | undefined,
+  ): number {
+    const current = this.state[axis]
+    if (value === undefined) return current
+
+    const format = this.state.formatSpec
+    const digits =
+      axis === "x" ? format?.xDecimalDigits : format?.yDecimalDigits
+    const coordinate = value / 10 ** (digits ?? 4)
+    return format?.coordinateMode === "I" ? current + coordinate : coordinate
   }
 
   private getApertureWidth(): number {
